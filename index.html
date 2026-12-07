@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d19"><title>ViralAI Studio</title>
+<style>
+:root{--bg:#090d19;--panel:#121a2d;--line:#2b3855;--txt:#f4f6ff;--muted:#aab6cc;--purple:#8b5cf6;--pink:#ec4899}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#33205e 0,#090d19 48%);color:var(--txt);font:15px system-ui,Arial}
+header{max-width:1150px;margin:auto;padding:22px 16px 10px}.brand{font-size:25px;font-weight:900;display:flex;gap:10px;align-items:center}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--purple),var(--pink));display:grid;place-items:center}
+header p{color:var(--muted);margin:5px 0}.layout{max-width:1150px;margin:auto;padding:12px 16px 40px;display:grid;grid-template-columns:minmax(290px,.85fr) minmax(320px,1.15fr);gap:15px}
+.card{background:linear-gradient(180deg,#151e33,#101729);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 13px}label{display:block;color:var(--muted);font-size:13px;margin:11px 0 6px}
+textarea,input,select{width:100%;padding:12px;border-radius:11px;border:1px solid #354361;background:#0b1222;color:white;font:inherit}textarea{min-height:105px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}button{width:100%;border:0;border-radius:11px;padding:13px;background:linear-gradient(110deg,var(--purple),var(--pink));color:white;font-weight:800;margin-top:11px;cursor:pointer}
+button.secondary{background:#202b45;border:1px solid #394969}button:disabled{opacity:.5}.status{background:#0b1222;border:1px solid #263653;border-radius:10px;padding:10px;margin-top:10px;color:#d8d3ff;font-size:13px;line-height:1.5}
+canvas{width:100%;aspect-ratio:16/9;background:#050816;border:1px solid #394969;border-radius:14px;display:block}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pill{font-size:11px;padding:5px 9px;border:1px solid #3b4663;border-radius:99px;color:#ddd6fe;display:inline-block}
+.scene{padding:10px;border:1px solid #2d3a56;border-radius:10px;margin-top:8px;background:#0c1425}.scene b{color:#f0abfc}.small{font-size:12px;color:var(--muted);line-height:1.5}a{color:#d8b4fe}
+#download{display:block;text-align:center;padding:12px;background:#123b35;border-radius:10px;color:#a7f3d0;text-decoration:none;margin-top:10px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}}@media(max-width:420px){.row,.actions{grid-template-columns:1fr}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script>
+</head>
+<body>
+<header><div class="brand"><span class="logo">✦</span> ViralAI Studio</div><p>De ton idée à une vidéo animée, automatiquement.</p></header>
+<main class="layout">
+<section>
+ <div class="card">
+  <h2>1. Décris ton idée</h2>
+  <textarea id="idea" placeholder="Ex. Un garçon qui rêve de devenir champion du monde...">Un jeune footballeur qui rêve de devenir champion malgré les difficultés</textarea>
+  <div class="row">
+   <div><label>Style</label><select id="style"><option>Histoire inspirante</option><option>Mystère</option><option>Comédie</option><option>Football</option><option>Action / aventure</option><option>Éducatif</option></select></div>
+   <div><label>Langue</label><select id="lang"><option value="fr">Français</option><option value="en">English</option><option value="rn">Kirundi</option></select></div>
+  </div>
+  <label>Durée cible</label><select id="duration"><option value="15">15 secondes</option><option value="30" selected>30 secondes</option><option value="60">1 minute</option><option value="90">1 min 30</option><option value="120">2 minutes</option></select>
+  <button id="generate">✦ Générer mon scénario avec l'IA</button>
+  <div id="status" class="status">En attente. Le serveur IA doit être déployé et connecté.</div>
+ </div>
+ <div class="card">
+  <h2>2. Scénario généré</h2><div id="story"><p class="small">Le scénario et les scènes apparaîtront ici.</p></div>
+  <div class="actions"><button class="secondary" id="speak">🔊 Lire la narration</button><button class="secondary" id="stopSpeak">■ Arrêter la voix</button></div>
+ </div>
+ <div class="card">
+  <h2>3. Mes projets</h2><div id="saved" class="small">Les projets enregistrés sur cet appareil apparaîtront ici.</div>
+ </div>
+</section>
+<section>
+ <div class="card">
+  <h2>Studio 3D <span class="pill">personnage animé</span></h2>
+  <div id="stage" style="width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#050816;border:1px solid #394969"></div>
+  <div class="actions"><button id="play">▶ Animer les scènes</button><button class="secondary" id="stop">■ Arrêter</button></div>
+  <p class="small">Le personnage et le décor sont rendus en 3D temps réel avec Three.js. Ils sont stylisés, pas photoréalistes.</p>
+ </div>
+ <div class="card">
+  <h2>4. Export vidéo</h2>
+  <button id="export">Créer la vidéo WebM</button><a id="download" hidden download="ViralAI-Video.webm">Télécharger la vidéo</a>
+  <div id="exportStatus" class="status">Génère un scénario pour commencer.</div>
+ </div>
+ <div class="card">
+  <h2>5. Statut de la plateforme</h2><div id="health" class="status">Vérification du serveur…</div>
+ </div>
+</section>
+</main>
+<script type="module">
+import * as THREE from "three";
+const $=id=>document.getElementById(id);
+let project=null,renderer,scene,camera,hero,clock=new THREE.Clock(),raf=0,recording=false;
+const stage=$("stage");
+function init3D(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x10172d);scene.fog=new THREE.Fog(0x10172d,8,22);
+ camera=new THREE.PerspectiveCamera(40,16/9,.1,100);camera.position.set(0,2.5,9);camera.lookAt(0,1.2,0);
+ renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(stage.clientWidth,stage.clientWidth*9/16);renderer.shadowMap.enabled=true;stage.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xb9d5ff,0x322044,2));
+ let key=new THREE.DirectionalLight(0xffffff,3);key.position.set(3,6,5);key.castShadow=true;scene.add(key);
+ let floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.MeshStandardMaterial({color:0x182541,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;scene.add(floor);
+ for(let i=0;i<16;i++){let m=new THREE.Mesh(new THREE.BoxGeometry(.3,Math.random()*2+.4,.3),new THREE.MeshStandardMaterial({color:i%2?0x43317a:0x1b4770,emissive:0x10152b}));m.position.set((i-8)*1.1,.5, -4-Math.random()*4);scene.add(m)}
+ hero=new THREE.Group();scene.add(hero);
+ const mat=(c,rough=.7)=>new THREE.MeshStandardMaterial({color:c,roughness:rough});
+ let skin=mat(0xb97850),shirt=mat(0x8b5cf6),dark=mat(0x151a2b),white=mat(0xf3f4f6);
+ function ball(r,material,x,y,z){let o=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),material);o.position.set(x,y,z);o.castShadow=true;hero.add(o);return o}
+ function box(w,h,d,material,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;hero.add(o);return o}
+ ball(.48,skin,0,2.1,0);ball(.49,dark,0,2.37,0);
+ box(.9,1.1,.45,shirt,0,1.15,0);
+ ball(.12,white,-.17,2.15,.43);ball(.12,white,.17,2.15,.43);ball(.055,dark,-.17,2.15,.53);ball(.055,dark,.17,2.15,.53);
+ box(.16,.75,.2,skin,-.55,1.2,0);box(.16,.75,.2,skin,.55,1.2,0);
+ box(.28,.85,.3,dark,-.25,.15,0);box(.28,.85,.3,dark,.25,.15,0);
+ let ballMesh=new THREE.Mesh(new THREE.SphereGeometry(.22,24,18),mat(0xf7f7f7));ballMesh.position.set(1.4,.22,0);scene.add(ballMesh);
+ const grid=new THREE.GridHelper(22,22,0x46547c,0x273653);grid.position.y=.01;scene.add(grid);
+ window.addEventListener("resize",()=>{let w=stage.clientWidth;renderer.setSize(w,w*9/16);camera.aspect=16/9;camera.updateProjectionMatrix()});
+ animate(); 
+}
+function animate(){raf=requestAnimationFrame(animate);let t=clock.getElapsedTime();if(hero){hero.position.y=Math.sin(t*3)*.08;hero.rotation.y=Math.sin(t*.6)*.2;hero.position.x=Math.sin(t*.5)*.3}renderer.render(scene,camera)}
+init3D();
+async function check(){try{let r=await fetch("/api/health");let j=await r.json();$("health").textContent=j.ok?"Serveur actif • "+(j.ai?"IA disponible":"IA non configurée"):"Serveur indisponible"}catch{$("health").textContent="API non joignable. Le site doit être déployé avec le serveur Worker."}}
+check();
+function fallbackSceneList(){return []}
+$("generate").onclick=async()=>{
+ const idea=$("idea").value.trim();if(!idea){$("status").textContent="Écris d'abord une idée.";return}
+ $("generate").disabled=true;$("status").textContent="L'IA prépare ton histoire et tes scènes…";
+ try{
+  let r=await fetch("/api/generate",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({idea,style:$("style").value,lang:$("lang").value,duration:+$("duration").value})});
+  let j=await r.json();if(!r.ok)throw new Error(j.error||"Erreur du serveur");
+  project=j.project;project.idea=idea;project.createdAt=new Date().toISOString();
+  renderStory();localStorage.setItem("viralAI:lastProject",JSON.stringify(project));$("status").textContent="Scénario créé par "+j.model+". "+project.scenes.length+" scènes prêtes.";showSaved();
+ }catch(e){$("status").textContent="Impossible de joindre le moteur IA : "+e.message+" Vérifie le déploiement et la limite gratuite."}
+ finally{$("generate").disabled=false}
+};
+function renderStory(){
+ $("story").innerHTML="";
+ let title=document.createElement("h3");title.textContent=project.title||project.idea;$("story").append(title);
+ let hook=document.createElement("p");hook.textContent=project.hook||"";$("story").append(hook);
+ project.scenes.forEach((s,i)=>{let d=document.createElement("div");d.className="scene";let b=document.createElement("b");b.textContent="Scène "+(i+1);let p=document.createElement("p");p.textContent=s.narration;let small=document.createElement("div");small.className="small";small.textContent="Visuel : "+s.visual+" • Caméra : "+s.camera;d.append(b,p,small);$("story").append(d)});
+ if(project.ending){let e=document.createElement("p");e.textContent=project.ending;$("story").append(e)}
+}
+function showSaved(){let p=localStorage.getItem("viralAI:lastProject");$("saved").textContent=p?"Dernier projet enregistré sur cet appareil : "+(JSON.parse(p).title||"Mon projet"):"Aucun projet sauvegardé."}
+showSaved();
+function speech(){if(!project)return; if(!("speechSynthesis"in window)){alert("Synthèse vocale indisponible");return}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(project.scenes.map(s=>s.narration).join(" "));u.lang=$("lang").value==="en"?"en-US":"fr-FR";speechSynthesis.speak(u)}
+$("speak").onclick=speech;$("stopSpeak").onclick=()=>speechSynthesis.cancel();
+$("play").onclick=()=>{if(!project){$("exportStatus").textContent="Génère d'abord ton scénario.";return}hero.rotation.y+=Math.PI*2};
+$("stop").onclick=()=>{speechSynthesis.cancel()};
+function drawOverlay(ctx,w,h,scene,index,total){
+ ctx.fillStyle="rgba(5,8,22,.52)";ctx.fillRect(0,h*.67,w,h*.33);
+ ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="bold 26px system-ui";ctx.fillText("VIRALAI STUDIO",w/2,45);
+ ctx.font="bold 32px system-ui";let words=(scene.narration||"").split(" "),lines=[],line="";for(let word of words){let t=line?line+" "+word:word;if(ctx.measureText(t).width>w*.82&&line){lines.push(line);line=word}else line=t}if(line)lines.push(line);
+ let y=h*.76-(lines.length*40)/2;lines.slice(0,4).forEach((l,i)=>ctx.fillText(l,w/2,y+i*40));
+ ctx.fillStyle="#d8b4fe";ctx.font="bold 18px system-ui";ctx.fillText(`${index+1}/${total}`,w/2,h-22);
+}
+$("export").onclick=async()=>{
+ if(!project){$("exportStatus").textContent="Génère d'abord un scénario.";return}
+ if(!renderer.domElement.captureStream||!window.MediaRecorder){$("exportStatus").textContent="Ton navigateur ne prend pas en charge l'export vidéo.";return}
+ $("export").disabled=true;$("download").hidden=true;$("exportStatus").textContent="Rendu de la vidéo…";
+ const src=renderer.domElement, w=src.width,h=src.height,c=document.createElement("canvas");c.width=w;c.height=h;let x=c.getContext("2d");
+ let stream=c.captureStream(30),mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(t=>MediaRecorder.isTypeSupported(t))||"";
+ let rec=new MediaRecorder(stream,mime?{mimeType:mime}:{}),chunks=[],duration=+$("duration").value*1000,start=performance.now();
+ rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ rec.onstop=()=>{let blob=new Blob(chunks,{type:rec.mimeType||"video/webm"}),url=URL.createObjectURL(blob);$("download").href=url;$("download").hidden=false;$("download").textContent="Télécharger la vidéo ("+(blob.size/1048576).toFixed(1)+" Mo)";$("exportStatus").textContent="Export terminé. La vidéo est en WebM.";$("export").disabled=false};
+ rec.start();
+ function frame(now){let elapsed=now-start,idx=Math.min(project.scenes.length-1,Math.floor(elapsed/duration*project.scenes.length));renderer.render(scene,camera);x.drawImage(src,0,0,w,h);drawOverlay(x,w,h,project.scenes[idx],idx,project.scenes.length);if(elapsed<duration)requestAnimationFrame(frame);else setTimeout(()=>rec.stop(),300)}
+ requestAnimationFrame(frame);
+};
+</script></body></html>
